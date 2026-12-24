@@ -1,1 +1,106 @@
-# Region-Estimation-ML
+# Image Region Estimation for Digital Forensics
+
+Given a single outdoor photo, this project estimates which region it was likely taken in, how confident that estimate is, and what evidence supports it.
+
+It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
+
+**Status:** Day 1 of 10 complete
+
+## Planned features
+
+- [ ] Top 3 countries or regions with calibrated confidence, and an "inconclusive" result when confidence is low
+- [ ] Visible evidence: similar training photos and an image heatmap
+- [ ] Cross-check against GPS data in the photo's EXIF tags
+- [ ] Robustness tests on compressed, cropped, blurred and screenshotted images
+- [ ] Downloadable one-page PDF report
+
+## Approach (planned)
+
+1. Turn each image into a vector using a pretrained CLIP model.
+2. Build a retrieval baseline that uses the locations of the most similar photos.
+3. Train a small region classifier on the same vectors and compare the two.
+4. Calibrate the confidence scores on a validation set.
+
+## Dataset
+
+[OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m) ([paper](https://arxiv.org/abs/2404.18873)): over 5.1 million geotagged street view images. This project uses a subset.
+
+The metadata includes `latitude`, `longitude`, `country`, `region`, `city` and `sequence`.
+
+## Tech stack
+
+- Python 3.12
+- PyTorch 2.14.1 (CUDA 13.0 build)
+- huggingface_hub, pandas, Pillow, tqdm
+- Hardware: RTX 3050 Laptop GPU (4 GB), Ryzen 7 7435HS, 16 GB RAM
+
+## Setup (Windows PowerShell)
+
+```powershell
+git clone <your-repo-url>
+cd geo-forensics
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+pip install huggingface_hub pandas pillow tqdm
+python check_gpu.py
+python download.py
+python verify.py
+```
+
+## Project structure
+
+| File | Purpose |
+|---|---|
+| `config.py` | Paths and batch size for PC or Kaggle |
+| `check_gpu.py` | Confirms PyTorch can use the GPU |
+| `list_files.py` | Lists dataset files and their sizes |
+| `download.py` | Downloads and extracts data |
+| `verify.py` | Checks that images match the metadata |
+
+## Progress log
+
+### Day 1: Setup and data
+
+- Set up the environment and confirmed GPU access.
+- Downloaded the metadata, two training zips and one test zip.
+- Matched 100,000 training images to their metadata.
+
+**Finding:** the data is heavily imbalanced.
+
+| Country | Images |
+|---|---|
+| US | 25,032 |
+| DE | 5,555 |
+| FR | 4,910 |
+| RU | 4,551 |
+| JP | 4,290 |
+
+Always guessing "US" would score about 25% on this sample, so the data will be balanced on day 2.
+
+## Roadmap
+
+- [x] Day 1: Setup and data download
+- [ ] Day 2: Exploration, balanced sample and splits
+- [ ] Day 3: Image vectors
+- [ ] Day 4: Retrieval baseline and scoring
+- [ ] Day 5: Region classifier
+- [ ] Day 6: Ranked regions and calibration
+- [ ] Day 7: Similar photos and heatmap
+- [ ] Day 8: Damaged image tests and EXIF check
+- [ ] Day 9: Streamlit app and PDF report
+- [ ] Day 10: Documentation, deployment and fixes
+
+## Results
+
+To be added from day 4.
+
+## Limitations
+
+- Trained on road views, so indoor photos and close-ups are outside what it can reliably judge.
+- A confident prediction can still be wrong.
+- Matching EXIF GPS data does not prove a photo is authentic.
+
+## Credits
+
+Images come from Mapillary contributors through OpenStreetView-5M, shared under a CC BY-SA licence.
