@@ -1,0 +1,8 @@
+import os
+
+ON_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
+
+DATA_DIR = "/kaggle/temp/data" if ON_KAGGLE else "data"
+OUT_DIR = "/kaggle/working" if ON_KAGGLE else "outputs"
+REPO = "osv5m/osv5m"
+BATCH_SIZE = 256 if ON_KAGGLE else 64
