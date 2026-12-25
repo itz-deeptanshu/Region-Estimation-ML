@@ -6,3 +6,6 @@ DATA_DIR = "/kaggle/temp/data" if ON_KAGGLE else "data"
 OUT_DIR = "/kaggle/working" if ON_KAGGLE else "outputs"
 REPO = "osv5m/osv5m"
 BATCH_SIZE = 256 if ON_KAGGLE else 64
+SEED = 42              # same random choices on every run
+MIN_PER_COUNTRY = 200  # drop countries with fewer images
+CAP = 3000             # maximum images per country
