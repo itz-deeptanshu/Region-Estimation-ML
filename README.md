@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 2 of 10 complete
+**Status:** Day 3 of 10 complete
 
 ## Planned features
 
@@ -42,12 +42,13 @@ cd geo-forensics
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-pip install huggingface_hub pandas numpy matplotlib pillow tqdm
+pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers
 python check_gpu.py
 python download.py
 python verify.py
 python explore.py
 python split.py
+python embed.py
 python plot_map.py
 ```
 
@@ -64,6 +65,8 @@ python plot_map.py
 | `explore.py` | Counts images per country and compares caps |
 | `split.py` | Balances the data and creates the splits |
 | `plot_map.py` | Maps where the images were taken |
+| `embed.py` | Turns images into CLIP vectors |
+| `check_vectors.py` | Shows the most similar photos for a query |
 
 ## Progress log
 
@@ -95,11 +98,19 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 ![Map of image locations](assets/map.png)
 
+### Day 3: Image vectors
+
+- Converted 203,668 images into 512-number vectors with CLIP ViT-B/16.
+- Took 36 minutes on an RTX 3050 Laptop GPU.
+- Spot check: in two queries, 4 of 5 similar photos came from the correct country.
+
+**Finding:** a high similarity score can still be wrong, so confidence needs separate calibration.
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
 - [x] Day 2: Exploration, balanced sample and splits
-- [ ] Day 3: Image vectors
+- [x] Day 3: Image vectors
 - [ ] Day 4: Retrieval baseline and scoring
 - [ ] Day 5: Region classifier
 - [ ] Day 6: Ranked regions and calibration
