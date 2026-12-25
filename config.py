@@ -8,4 +8,4 @@ REPO = "osv5m/osv5m"
 BATCH_SIZE = 256 if ON_KAGGLE else 64
 SEED = 42              # same random choices on every run
 MIN_PER_COUNTRY = 200  # drop countries with fewer images
-CAP = 8000        # maximum images per country
+CAP = 4000        # maximum images per country
