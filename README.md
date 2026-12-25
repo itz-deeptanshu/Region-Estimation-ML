@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 1 of 10 complete
+**Status:** Day 2 of 10 complete
 
 ## Planned features
 
@@ -42,10 +42,13 @@ cd geo-forensics
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-pip install huggingface_hub pandas pillow tqdm
+pip install huggingface_hub pandas numpy matplotlib pillow tqdm
 python check_gpu.py
 python download.py
 python verify.py
+python explore.py
+python split.py
+python plot_map.py
 ```
 
 ## Project structure
@@ -57,6 +60,10 @@ python verify.py
 | `list_files.py` | Lists dataset files and their sizes |
 | `download.py` | Downloads and extracts data |
 | `verify.py` | Checks that images match the metadata |
+| `data_utils.py` | Matches metadata rows to image files |
+| `explore.py` | Counts images per country and compares caps |
+| `split.py` | Balances the data and creates the splits |
+| `plot_map.py` | Maps where the images were taken |
 
 ## Progress log
 
@@ -78,10 +85,20 @@ python verify.py
 
 Always guessing "US" would score about 25% on this sample, so the data will be balanced on day 2.
 
+### Day 2: Balancing and splits
+
+- Expanded to 300,000 training images, covering 207 countries.
+- Kept 103 countries with at least 200 images, capped at 4,000 each.
+- Split by capture sequence: 138,302 train and 15,366 validation images.
+
+**Finding:** with 100,000 images, only 69% of test images came from known countries. Using 300,000 raised this to 85.4%.
+
+![Map of image locations](assets/map.png)
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
-- [ ] Day 2: Exploration, balanced sample and splits
+- [x] Day 2: Exploration, balanced sample and splits
 - [ ] Day 3: Image vectors
 - [ ] Day 4: Retrieval baseline and scoring
 - [ ] Day 5: Region classifier
@@ -100,6 +117,7 @@ To be added from day 4.
 - Trained on road views, so indoor photos and close-ups are outside what it can reliably judge.
 - A confident prediction can still be wrong.
 - Matching EXIF GPS data does not prove a photo is authentic.
+- Covers 103 countries. About 15% of test images come from countries the model never learned.
 
 ## Credits
 
