@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 3 of 10 complete
+**Status:** Day 4 of 10 complete
 
 ## Planned features
 
@@ -50,6 +50,7 @@ python explore.py
 python split.py
 python embed.py
 python plot_map.py
+python retrieval.py
 ```
 
 ## Project structure
@@ -67,6 +68,8 @@ python plot_map.py
 | `plot_map.py` | Maps where the images were taken |
 | `embed.py` | Turns images into CLIP vectors |
 | `check_vectors.py` | Shows the most similar photos for a query |
+| `metrics.py` | Accuracy and distance scores |
+| `retrieval.py` | Nearest-neighbour baseline |
 
 ## Progress log
 
@@ -106,12 +109,19 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 **Finding:** a high similarity score can still be wrong, so confidence needs separate calibration.
 
+### Day 4: Retrieval baseline
+
+- Built a weighted nearest-neighbour baseline (k=50, temperature 0.03).
+- Re-split the data by photographer instead of capture sequence.
+
+**Finding:** splitting by sequence alone inflated top-1 accuracy from 39.2% to 60.3%.
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
 - [x] Day 2: Exploration, balanced sample and splits
 - [x] Day 3: Image vectors
-- [ ] Day 4: Retrieval baseline and scoring
+- [x] Day 4: Retrieval baseline and scoring
 - [ ] Day 5: Region classifier
 - [ ] Day 6: Ranked regions and calibration
 - [ ] Day 7: Similar photos and heatmap
@@ -121,7 +131,12 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 ## Results
 
-To be added from day 4.
+Validation set, 103 countries, retrieval baseline:
+
+| Split by | Top-1 | Top-3 | Per-country | Median error | Within 750 km |
+|---|---|---|---|---|---|
+| Capture sequence | 60.3% | 79.6% | 52.0% | 278 km | 69.6% |
+| Photographer | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
 
 ## Limitations
 
