@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 4 of 10 complete
+**Status:** Day 5 of 10 complete
 
 ## Planned features
 
@@ -51,6 +51,7 @@ python split.py
 python embed.py
 python plot_map.py
 python retrieval.py
+python train.py
 ```
 
 ## Project structure
@@ -70,6 +71,8 @@ python retrieval.py
 | `check_vectors.py` | Shows the most similar photos for a query |
 | `metrics.py` | Accuracy and distance scores |
 | `retrieval.py` | Nearest-neighbour baseline |
+| `model.py` | Classifier definition |
+| `train.py` | Trains and compares the classifiers |
 
 ## Progress log
 
@@ -116,13 +119,20 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 **Finding:** splitting by sequence alone inflated top-1 accuracy from 39.2% to 60.3%.
 
+### Day 5: Region classifier
+
+- Trained linear and MLP classifiers on the CLIP vectors.
+- The MLP raised top-1 from 39.2% (retrieval) to 50.2%.
+
+**Finding:** distance-aware targets did not improve results (top-1 49.5%, top-3 69.7%).
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
 - [x] Day 2: Exploration, balanced sample and splits
 - [x] Day 3: Image vectors
 - [x] Day 4: Retrieval baseline and scoring
-- [ ] Day 5: Region classifier
+- [x] Day 5: Region classifier
 - [ ] Day 6: Ranked regions and calibration
 - [ ] Day 7: Similar photos and heatmap
 - [ ] Day 8: Damaged image tests and EXIF check
@@ -138,6 +148,13 @@ Validation set, 103 countries, retrieval baseline:
 | Capture sequence | 60.3% | 79.6% | 52.0% | 278 km | 69.6% |
 | Photographer | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
 
+| Model (photographer split) | Top-1 | Top-3 | Per-country | Median error | Within 750 km |
+|---|---|---|---|---|---|
+| Retrieval | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
+| Linear | 49.0% | 72.2% | 36.1% | 540 km | 59.2% |
+| **MLP** | **50.2%** | **73.2%** | **37.0%** | **525 km** | **59.9%** |
+| MLP, distance-aware | 49.5% | 69.7% | 35.4% | 543 km | 59.0% |
+
 ## Limitations
 
 - Trained on road views, so indoor photos and close-ups are outside what it can reliably judge.
@@ -148,3 +165,6 @@ Validation set, 103 countries, retrieval baseline:
 ## Credits
 
 Images come from Mapillary contributors through OpenStreetView-5M, shared under a CC BY-SA licence.
+
+
+Created by Deeptanshu
