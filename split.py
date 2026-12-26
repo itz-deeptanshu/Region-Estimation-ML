@@ -11,21 +11,28 @@ df = df[df["country"].isin(counts[counts >= MIN_PER_COUNTRY].index)]
 # shuffle, then keep at most CAP per country
 df = df.sample(frac=1, random_state=SEED).groupby("country").head(CAP).copy()
 
-# send 10% of sequences to validation
-rng = np.random.default_rng(SEED)
-seqs = df["sequence"].unique().tolist()
-val_seqs = rng.choice(seqs, size=len(seqs) // 10, replace=False)
-df["split"] = np.where(df["sequence"].isin(val_seqs), "val", "train")
+# send whole photographers to validation, about 10% of images
+df["group"] = df["creator_username"].fillna(df["sequence"])
+sizes = df["group"].value_counts().sample(frac=1, random_state=SEED)
 
-train_s = set(df.loc[df["split"] == "train", "sequence"])
-val_s = set(df.loc[df["split"] == "val", "sequence"])
-assert not train_s & val_s, "Sequence leakage!"
+val_groups, total = [], 0
+for name, n in sizes.items():
+    if total + n <= len(df) // 10:
+        val_groups.append(name)
+        total += n
+
+df["split"] = np.where(df["group"].isin(val_groups), "val", "train")
+print("Countries in train:", df.loc[df["split"] == "train", "country"].nunique(), "of", df["country"].nunique())
 
 test = load("test")
 test["split"] = "test"
 
-Path(OUT_DIR).mkdir(exist_ok=True)
-pd.concat([df, test]).to_csv(f"{OUT_DIR}/splits.csv", index=False)
+new = pd.concat([df, test])
+old_file = Path(OUT_DIR, "splits.csv")
+if old_file.exists():
+    old = pd.read_csv(old_file, usecols=["path"])
+    assert old["path"].tolist() == new["path"].tolist(), "Row order changed!"
+new.to_csv(old_file, index=False)
 
 print(df["split"].value_counts())
 print("Test images:", len(test))
