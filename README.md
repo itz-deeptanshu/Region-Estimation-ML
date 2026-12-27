@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 6 of 10 complete
+**Status:** Day 7 of 10 complete
 
 ## Planned features
 
@@ -52,6 +52,8 @@ python plot_map.py
 python retrieval.py
 python train.py
 python calibrate.py
+python evidence.py
+python crop_test.py
 ```
 
 ## Project structure
@@ -75,6 +77,8 @@ python calibrate.py
 | `train.py` | Trains and compares the classifiers |
 | `calibrate.py` | Fits temperature and the inconclusive threshold |
 | `predict.py` | Ranked countries for any photo |
+| `evidence.py` |
+| `crop_test.py` |
 
 
 ## Progress log
@@ -137,6 +141,13 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 ![Reliability diagram](assets/reliability.png)
 
+### Day 7: Visible evidence
+
+- Added similar training photos and an occlusion heatmap.
+- Different crops of one test photo gave different top countries, so disagreement now marks a result as inconclusive (not yet measured on validation).
+
+**Finding:** CLIP's centre crop can remove key clues from wide photos, such as a number plate near the edge.
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
@@ -145,7 +156,7 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 - [x] Day 4: Retrieval baseline and scoring
 - [x] Day 5: Region classifier
 - [x] Day 6: Ranked regions and calibration
-- [ ] Day 7: Similar photos and heatmap
+- [x] Day 7: Similar photos and heatmap
 - [ ] Day 8: Damaged image tests and EXIF check
 - [ ] Day 9: Streamlit app and PDF report
 - [ ] Day 10: Documentation, deployment and fixes
