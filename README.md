@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 8 of 10 complete
+**Status:** Day 9 of 10 complete
 
 ## Planned features
 
@@ -41,7 +41,7 @@ cd geo-forensics
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers pycountry
+pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers pycountry streamlit fpdf2
 python check_gpu.py
 python download.py
 python verify.py
@@ -55,6 +55,7 @@ python calibrate.py
 python evidence.py
 python crop_test.py
 python robustness.py
+streamlit run app.py
 ```
 
 ## Project structure
@@ -82,6 +83,8 @@ python robustness.py
 | `crop_test.py` | Compares predictions across left, middle and right crops |
 | `robustness.py` | Tests accuracy on damaged images |
 | `exif_check.py` | Compares GPS data with the visual prediction |
+| `app.py` | Streamlit web app |
+| `report.py` | Builds the PDF report |
 
 
 ## Progress log
@@ -169,6 +172,11 @@ Tested on 2,000 validation photos, single centre crop:
 
 ![Robustness results](assets/robustness.png)
 
+### Day 9: App and report
+
+- Built a Streamlit app showing ranked countries, the inconclusive warning, the GPS check, a heatmap and similar photos.
+- Added a downloadable PDF report with the file's SHA-256 hash, model version and limitations.
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
@@ -179,7 +187,7 @@ Tested on 2,000 validation photos, single centre crop:
 - [x] Day 6: Ranked regions and calibration
 - [x] Day 7: Similar photos and heatmap
 - [x] Day 8: Damaged image tests and EXIF check
-- [ ] Day 9: Streamlit app and PDF report
+- [x] Day 9: Streamlit app and PDF report
 - [ ] Day 10: Documentation, deployment and fixes
 
 ## Results
@@ -206,6 +214,7 @@ Validation set, 103 countries, retrieval baseline:
 - Covers 103 countries. About 15% of test images come from countries the model never learned.
 - Accuracy falls on blurred and heavily compressed images.
 - GPS data can be removed or faked, so a match does not prove authenticity.
+- On one test photo, trimming 20 of 956 pixels changed which country ranked first, so close rankings should not be relied on.
 
 ## Credits
 
