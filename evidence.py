@@ -45,6 +45,17 @@ class Evidence:
         hidden = torch.cat([self.probs(b)[1][:, target] for b in batch.split(16)])
         return (base - hidden).reshape(grid, grid).numpy()
 
+    def stable(self, image):
+        side = min(image.size)
+        tops = set()
+        for f in (0, 0.5, 1):
+            x = int((image.width - side) * f)
+            y = int((image.height - side) * f)
+            crop = image.crop((x, y, x + side, y + side))
+            px = self.p.processor(images=crop, return_tensors="pt")["pixel_values"]
+            tops.add(self.probs(px)[1].argmax().item())
+        return len(tops) == 1
+
     def __call__(self, image):
         image = ImageOps.exif_transpose(image).convert("RGB")
         px = self.p.processor(images=image, return_tensors="pt")["pixel_values"]
@@ -54,10 +65,13 @@ class Evidence:
         mean = torch.tensor(self.p.processor.image_mean)[:, None, None]
         std = torch.tensor(self.p.processor.image_std)[:, None, None]
         view = (px[0] * std + mean).clamp(0, 1).permute(1, 2, 0).numpy()
+        stable = self.stable(image)
+
 
         return {"ranked": [(country_name(self.p.names[i]), c)
                             for c, i in zip(conf.tolist(), ids.tolist())],
-                "inconclusive": conf[0].item() < self.p.cal["threshold"],
+                "stable": stable,
+                "inconclusive": (conf[0].item() < self.p.cal["threshold"] or not stable),
                 "view": view,
                 "heat": self.heatmap(px, ids[0].item()),
                 "similar": self.similar(v)}
@@ -82,6 +96,9 @@ if __name__ == "__main__":
     lines = [f"{name}: {c:.1%}" for name, c in result["ranked"]]
     if result["inconclusive"]:
         lines.append("INCONCLUSIVE")
+
+    if not result["stable"]:
+        lines.append("Crops disagree")
     ax["text"].text(0, 0.5, "\n".join(lines), fontsize=14, va="center")
 
     for i, m in enumerate(result["similar"]):
