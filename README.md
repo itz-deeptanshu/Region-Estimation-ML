@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 7 of 10 complete
+**Status:** Day 8 of 10 complete
 
 ## Planned features
 
@@ -54,6 +54,7 @@ python train.py
 python calibrate.py
 python evidence.py
 python crop_test.py
+python robustness.py
 ```
 
 ## Project structure
@@ -79,6 +80,8 @@ python crop_test.py
 | `predict.py` | Ranked countries for any photo |
 | `evidence.py` |
 | `crop_test.py` |
+| `robustness.py` | Tests accuracy on damaged images |
+| `exif_check.py` | Compares GPS data with the visual prediction |
 
 
 ## Progress log
@@ -148,6 +151,24 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 **Finding:** CLIP's centre crop can remove key clues from wide photos, such as a number plate near the edge.
 
+### Day 8: Damaged images and EXIF check
+
+Tested on 2,000 validation photos, single centre crop:
+
+| Input | Top-1 | Correct when answered |
+|---|---|---|
+| Clean | 49.8% | 79.3% |
+| Low resolution | 41.8% | 77.9% |
+| Centre crop | 40.6% | 74.7% |
+| JPEG (quality 20) | 39.2% | 70.7% |
+| Blur | 28.2% | 69.6% |
+| Screenshot | 42.7% | 68.0% |
+| Screenshot, bars trimmed | 48.6% | 78.3% |
+
+**Finding:** simulated screenshots made the model wrong more often without making it answer less. Trimming black bars recovered most of the loss.
+
+![Robustness results](assets/robustness.png)
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
@@ -157,7 +178,7 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 - [x] Day 5: Region classifier
 - [x] Day 6: Ranked regions and calibration
 - [x] Day 7: Similar photos and heatmap
-- [ ] Day 8: Damaged image tests and EXIF check
+- [x] Day 8: Damaged image tests and EXIF check
 - [ ] Day 9: Streamlit app and PDF report
 - [ ] Day 10: Documentation, deployment and fixes
 
@@ -183,6 +204,8 @@ Validation set, 103 countries, retrieval baseline:
 - A confident prediction can still be wrong.
 - Matching EXIF GPS data does not prove a photo is authentic.
 - Covers 103 countries. About 15% of test images come from countries the model never learned.
+- Accuracy falls on blurred and heavily compressed images.
+- GPS data can be removed or faked, so a match does not prove authenticity.
 
 ## Credits
 
