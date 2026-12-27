@@ -78,8 +78,8 @@ python robustness.py
 | `train.py` | Trains and compares the classifiers |
 | `calibrate.py` | Fits temperature and the inconclusive threshold |
 | `predict.py` | Ranked countries for any photo |
-| `evidence.py` |
-| `crop_test.py` |
+| `evidence.py` | Shows similar photos, an occlusion heatmap and crop agreement |
+| `crop_test.py` | Compares predictions across left, middle and right crops |
 | `robustness.py` | Tests accuracy on damaged images |
 | `exif_check.py` | Compares GPS data with the visual prediction |
 
