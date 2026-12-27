@@ -215,6 +215,8 @@ Validation set, 103 countries, retrieval baseline:
 - Accuracy falls on blurred and heavily compressed images.
 - GPS data can be removed or faked, so a match does not prove authenticity.
 - On one test photo, trimming 20 of 956 pixels changed which country ranked first, so close rankings should not be relied on.
+- Accuracy varies by country. On validation: India 59.1%, Bangladesh 48% (only 25 photos), Nepal 27.1%.
+- The model is trained mostly on road views and may be unreliable on crowded pedestrian scenes.
 
 ## Credits
 
