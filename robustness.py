@@ -11,6 +11,7 @@ from torch.utils.data import Dataset, DataLoader
 from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
 from config import DATA_DIR, OUT_DIR, BATCH_SIZE, MODEL, NUM_WORKERS, SEED
 from model import Head
+from predict import trim_bars
 
 def clean(img):
     return img
@@ -33,7 +34,10 @@ def crop(img):
 def screenshot(img):  # black bars plus recompression
     return jpeg(ImageOps.expand(img, border=(0, img.height // 8), fill="black"), 70)
 
-DAMAGE = {f.__name__: f for f in [clean, jpeg, blur, low_res, crop, screenshot]}
+def screenshot_trimmed(img):
+    return trim_bars(screenshot(img))
+
+DAMAGE = {f.__name__: f for f in [clean, jpeg, blur, low_res, crop, screenshot, screenshot_trimmed]}
 
 class Damaged(Dataset):
     def __init__(self, paths, processor, kind):

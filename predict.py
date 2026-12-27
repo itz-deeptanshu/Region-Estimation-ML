@@ -13,6 +13,11 @@ def country_name(code):
     c = pycountry.countries.get(alpha_2=code)
     return getattr(c, "common_name", c.name) if c else code
 
+def trim_bars(img):
+    mask = img.convert("L").point(lambda p: 255 if p > 15 else 0)
+    box = mask.getbbox()
+    return img.crop(box) if box else img
+
 class Predictor:
     def __init__(self):
         ckpt = torch.load(f"{OUT_DIR}/mlp.pt", map_location="cpu")
@@ -26,7 +31,7 @@ class Predictor:
 
     @torch.inference_mode()
     def __call__(self, image):
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        image = trim_bars(ImageOps.exif_transpose(image).convert("RGB"))
         px = self.processor(images=image, return_tensors="pt")["pixel_values"]
         v = F.normalize(self.clip(pixel_values=px).image_embeds, dim=-1)
         p = (self.head(v) / self.cal["temperature"]).softmax(1)[0]

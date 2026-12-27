@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from PIL import Image, ImageOps
 from config import DATA_DIR, OUT_DIR
-from predict import Predictor, country_name
+from predict import Predictor, country_name, trim_bars
 
 class Evidence:
     def __init__(self, predictor):
@@ -57,7 +57,7 @@ class Evidence:
         return len(tops) == 1
 
     def __call__(self, image):
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        image = trim_bars(ImageOps.exif_transpose(image).convert("RGB"))
         px = self.p.processor(images=image, return_tensors="pt")["pixel_values"]
         v, probs = self.probs(px)
         conf, ids = probs[0].topk(3)
