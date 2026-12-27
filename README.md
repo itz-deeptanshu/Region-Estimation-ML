@@ -4,7 +4,7 @@ Given a single outdoor photo, this project estimates which region it was likely 
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 5 of 10 complete
+**Status:** Day 6 of 10 complete
 
 ## Planned features
 
@@ -32,7 +32,6 @@ The metadata includes `latitude`, `longitude`, `country`, `region`, `city` and `
 - Python 3.12
 - PyTorch 2.14.1 (CUDA 13.0 build)
 - huggingface_hub, pandas, Pillow, tqdm
-- Hardware: RTX 3050 Laptop GPU (4 GB), Ryzen 7 7435HS, 16 GB RAM
 
 ## Setup (Windows PowerShell)
 
@@ -42,7 +41,7 @@ cd geo-forensics
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers
+pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers pycountry
 python check_gpu.py
 python download.py
 python verify.py
@@ -52,6 +51,7 @@ python embed.py
 python plot_map.py
 python retrieval.py
 python train.py
+python calibrate.py
 ```
 
 ## Project structure
@@ -73,6 +73,9 @@ python train.py
 | `retrieval.py` | Nearest-neighbour baseline |
 | `model.py` | Classifier definition |
 | `train.py` | Trains and compares the classifiers |
+| `calibrate.py` | Fits temperature and the inconclusive threshold |
+| `predict.py` | Ranked countries for any photo |
+
 
 ## Progress log
 
@@ -126,6 +129,14 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 
 **Finding:** distance-aware targets did not improve results (top-1 49.5%, top-3 69.7%).
 
+### Day 6: Calibration
+
+- Temperature scaling (T = 1.27) reduced ECE from 0.073 to 0.012.
+- Below 0.51 confidence, results are marked inconclusive.
+- On held-out validation photographers, it answers 44.1% of photos with 80.1% accuracy, compared with 52.9% when answering all.
+
+![Reliability diagram](assets/reliability.png)
+
 ## Roadmap
 
 - [x] Day 1: Setup and data download
@@ -133,7 +144,7 @@ Always guessing "US" would score about 25% on this sample, so the data will be b
 - [x] Day 3: Image vectors
 - [x] Day 4: Retrieval baseline and scoring
 - [x] Day 5: Region classifier
-- [ ] Day 6: Ranked regions and calibration
+- [x] Day 6: Ranked regions and calibration
 - [ ] Day 7: Similar photos and heatmap
 - [ ] Day 8: Damaged image tests and EXIF check
 - [ ] Day 9: Streamlit app and PDF report
