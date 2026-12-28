@@ -1,162 +1,72 @@
 # Image Region Estimation for Digital Forensics
 
-Given a single outdoor photo, this project estimates which region it was likely taken in, how confident that estimate is, and what evidence supports it.
+Given a single outdoor photo, this project ranks the countries it was most likely taken in, says how confident it is, and shows supporting evidence.
 
 It is an **investigative aid** that suggests leads. It does not prove where a photo was taken.
 
-**Status:** Day 9 of 10 complete
+**Live demo:** https://region-estimation-ml.streamlit.app/
 
-## Planned features
+## Features
 
-- [ ] Top 3 countries or regions with calibrated confidence, and an "inconclusive" result when confidence is low
-- [ ] Visible evidence: similar training photos and an image heatmap
-- [ ] Cross-check against GPS data in the photo's EXIF tags
-- [ ] Robustness tests on compressed, cropped, blurred and screenshotted images
-- [ ] Downloadable one-page PDF report
+- Top 3 countries with calibrated confidence
+- An "inconclusive" result when confidence is low or different crops disagree
+- Similar training photos and an occlusion heatmap
+- Comparison with GPS data in the photo’s EXIF tags
+- Trimming of plain black borders, such as those on some screenshots
+- Downloadable PDF report with file hash, model version and limitations
 
-## Approach (planned)
+## How it works
 
-1. Turn each image into a vector using a pretrained CLIP model.
-2. Build a retrieval baseline that uses the locations of the most similar photos.
-3. Train a small region classifier on the same vectors and compare the two.
-4. Calibrate the confidence scores on a validation set.
-
-## Dataset
-
-[OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m) ([paper](https://arxiv.org/abs/2404.18873)): over 5.1 million geotagged street view images. This project uses a subset.
-
-The metadata includes `latitude`, `longitude`, `country`, `region`, `city` and `sequence`.
-
-## Tech stack
-
-- Python 3.12
-- PyTorch 2.14.1 (CUDA 13.0 build)
-- huggingface_hub, pandas, Pillow, tqdm
-
-## Setup (Windows PowerShell)
-
-```powershell
-git clone <your-repo-url>
-cd geo-forensics
-py -3.12 -m venv .venv
-.venv\Scripts\activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-pip install huggingface_hub pandas numpy matplotlib pillow tqdm transformers pycountry streamlit fpdf2
-python check_gpu.py
-python download.py
-python verify.py
-python explore.py
-python split.py
-python embed.py
-python plot_map.py
-python retrieval.py
-python train.py
-python calibrate.py
-python evidence.py
-python crop_test.py
-python robustness.py
-streamlit run app.py
+```
+photo -> CLIP ViT-B/16 (frozen) -> 512-number vector -> small MLP -> 103 country scores
+                                          |
+                                          +-> nearest training photos (evidence)
 ```
 
-## Project structure
+Temperature scaling (T = 1.27) calibrates the scores. Results below 0.51 confidence are marked inconclusive.
 
-| File | Purpose |
-|---|---|
-| `config.py` | Paths and batch size for PC or Kaggle |
-| `check_gpu.py` | Confirms PyTorch can use the GPU |
-| `list_files.py` | Lists dataset files and their sizes |
-| `download.py` | Downloads and extracts data |
-| `verify.py` | Checks that images match the metadata |
-| `data_utils.py` | Matches metadata rows to image files |
-| `explore.py` | Counts images per country and compares caps |
-| `split.py` | Balances the data and creates the splits |
-| `plot_map.py` | Maps where the images were taken |
-| `embed.py` | Turns images into CLIP vectors |
-| `check_vectors.py` | Shows the most similar photos for a query |
-| `metrics.py` | Accuracy and distance scores |
-| `retrieval.py` | Nearest-neighbour baseline |
-| `model.py` | Classifier definition |
-| `train.py` | Trains and compares the classifiers |
-| `calibrate.py` | Fits temperature and the inconclusive threshold |
-| `predict.py` | Ranked countries for any photo |
-| `evidence.py` | Shows similar photos, an occlusion heatmap and crop agreement |
-| `crop_test.py` | Compares predictions across left, middle and right crops |
-| `robustness.py` | Tests accuracy on damaged images |
-| `exif_check.py` | Compares GPS data with the visual prediction |
-| `app.py` | Streamlit web app |
-| `report.py` | Builds the PDF report |
+## Data
 
+A subset of [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m) ([paper](https://arxiv.org/abs/2404.18873)).
 
-## Progress log
-
-### Day 1: Setup and data
-
-- Set up the environment and confirmed GPU access.
-- Downloaded the metadata, two training zips and one test zip.
-- Matched 100,000 training images to their metadata.
-
-**Finding:** the data is heavily imbalanced.
-
-| Country | Images |
-|---|---|
-| US | 25,032 |
-| DE | 5,555 |
-| FR | 4,910 |
-| RU | 4,551 |
-| JP | 4,290 |
-
-Always guessing "US" would score about 25% on this sample, so the data will be balanced on day 2.
-
-### Day 2: Balancing and splits
-
-- Expanded to 300,000 training images, covering 207 countries.
-- Kept 103 countries with at least 200 images, capped at 4,000 each.
-- Split by capture sequence: 138,302 train and 15,366 validation images.
-
-**Finding:** with 100,000 images, only 69% of test images came from known countries. Using 300,000 raised this to 85.4%.
+- 300,000 training images downloaded
+- 103 countries with at least 200 images, capped at 4,000 each
+- 138,302 training and 15,366 validation images, split by photographer
+- 50,000 test images, used for the final evaluation
 
 ![Map of image locations](assets/map.png)
 
-### Day 3: Image vectors
+## Results
 
-- Converted 203,668 images into 512-number vectors with CLIP ViT-B/16.
-- Took 36 minutes on an RTX 3050 Laptop GPU.
-- Spot check: in two queries, 4 of 5 similar photos came from the correct country.
+### Final test
 
-**Finding:** a high similarity score can still be wrong, so confidence needs separate calibration.
+One centre crop per image, without the crop-agreement rule or border trimming.
 
-### Day 4: Retrieval baseline
+| Test photos | Count | Top-1 | Top-3 | Per-country | Median error | Answered | Correct when answered |
+|---|---|---|---|---|---|---|---|
+| All | 50,000 | 50.2% | 66.9% | 23.0% | 999 km | 48.2% | 75.7% |
+| Known countries | 42,679 | 58.8% | 78.3% | 48.5% | 785 km | 52.4% | 81.5% |
+| Known, photographer also in training | 36,844 | 60.9% | 80.3% | 49.9% | 707 km | 54.2% | 82.6% |
+| Known, new photographer | 5,835 | **45.1%** | 66.1% | 33.0% | 1,330 km | 41.1% | 72.9% |
 
-- Built a weighted nearest-neighbour baseline (k=50, temperature 0.03).
-- Re-split the data by photographer instead of capture sequence.
+A forensic photo will usually come from an unseen photographer, so **45.1%** is the more realistic figure for a known country. Photos from countries the model never learned will lower accuracy further.
 
-**Finding:** splitting by sequence alone inflated top-1 accuracy from 39.2% to 60.3%.
+### Model comparison (validation)
 
-### Day 5: Region classifier
+| Model | Top-1 | Top-3 | Per-country | Median error | Within 750 km |
+|---|---|---|---|---|---|
+| Retrieval (k-NN) | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
+| Linear | 49.0% | 72.2% | 36.1% | 540 km | 59.2% |
+| **MLP** | **50.2%** | **73.2%** | **37.0%** | **525 km** | **59.9%** |
+| MLP, distance-aware targets | 49.5% | 69.7% | 35.4% | 543 km | 59.0% |
 
-- Trained linear and MLP classifiers on the CLIP vectors.
-- The MLP raised top-1 from 39.2% (retrieval) to 50.2%.
+### Calibration (validation)
 
-**Finding:** distance-aware targets did not improve results (top-1 49.5%, top-3 69.7%).
-
-### Day 6: Calibration
-
-- Temperature scaling (T = 1.27) reduced ECE from 0.073 to 0.012.
-- Below 0.51 confidence, results are marked inconclusive.
-- On held-out validation photographers, it answers 44.1% of photos with 80.1% accuracy, compared with 52.9% when answering all.
+Expected calibration error fell from 0.073 to 0.012. On held-out photographers, the model answered 44.1% of photos with 80.1% accuracy, compared with 52.9% when answering all.
 
 ![Reliability diagram](assets/reliability.png)
 
-### Day 7: Visible evidence
-
-- Added similar training photos and an occlusion heatmap.
-- Different crops of one test photo gave different top countries, so disagreement now marks a result as inconclusive (not yet measured on validation).
-
-**Finding:** CLIP's centre crop can remove key clues from wide photos, such as a number plate near the edge.
-
-### Day 8: Damaged images and EXIF check
-
-Tested on 2,000 validation photos, single centre crop:
+### Damaged images (2,000 validation photos)
 
 | Input | Top-1 | Correct when answered |
 |---|---|---|
@@ -165,62 +75,83 @@ Tested on 2,000 validation photos, single centre crop:
 | Centre crop | 40.6% | 74.7% |
 | JPEG (quality 20) | 39.2% | 70.7% |
 | Blur | 28.2% | 69.6% |
-| Screenshot | 42.7% | 68.0% |
+| Screenshot (simulated) | 42.7% | 68.0% |
 | Screenshot, bars trimmed | 48.6% | 78.3% |
-
-**Finding:** simulated screenshots made the model wrong more often without making it answer less. Trimming black bars recovered most of the loss.
 
 ![Robustness results](assets/robustness.png)
 
-### Day 9: App and report
+## What I learned
 
-- Built a Streamlit app showing ranked countries, the inconclusive warning, the GPS check, a heatmap and similar photos.
-- Added a downloadable PDF report with the file's SHA-256 hash, model version and limitations.
-
-## Roadmap
-
-- [x] Day 1: Setup and data download
-- [x] Day 2: Exploration, balanced sample and splits
-- [x] Day 3: Image vectors
-- [x] Day 4: Retrieval baseline and scoring
-- [x] Day 5: Region classifier
-- [x] Day 6: Ranked regions and calibration
-- [x] Day 7: Similar photos and heatmap
-- [x] Day 8: Damaged image tests and EXIF check
-- [x] Day 9: Streamlit app and PDF report
-- [ ] Day 10: Documentation, deployment and fixes
-
-## Results
-
-Validation set, 103 countries, retrieval baseline:
-
-| Split by | Top-1 | Top-3 | Per-country | Median error | Within 750 km |
-|---|---|---|---|---|---|
-| Capture sequence | 60.3% | 79.6% | 52.0% | 278 km | 69.6% |
-| Photographer | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
-
-| Model (photographer split) | Top-1 | Top-3 | Per-country | Median error | Within 750 km |
-|---|---|---|---|---|---|
-| Retrieval | 39.2% | 61.1% | 28.3% | 710 km | 51.6% |
-| Linear | 49.0% | 72.2% | 36.1% | 540 km | 59.2% |
-| **MLP** | **50.2%** | **73.2%** | **37.0%** | **525 km** | **59.9%** |
-| MLP, distance-aware | 49.5% | 69.7% | 35.4% | 543 km | 59.0% |
+- **Splitting by capture sequence was not enough.** Retrieval scored 60.3% top-1 with that split and 39.2% when split by photographer.
+- **Distance-aware targets did not help** in this setup.
+- **Simulated screenshots were risky:** the model was wrong more often without answering less. Trimming bars recovered most of the loss.
+- **Framing matters.** On one wide test photo, the centre crop removed a number plate, and different crops gave different top countries.
 
 ## Limitations
 
-- Trained on road views, so indoor photos and close-ups are outside what it can reliably judge.
-- A confident prediction can still be wrong.
-- Matching EXIF GPS data does not prove a photo is authentic.
-- Covers 103 countries. About 15% of test images come from countries the model never learned.
-- Accuracy falls on blurred and heavily compressed images.
-- GPS data can be removed or faked, so a match does not prove authenticity.
-- On one test photo, trimming 20 of 956 pixels changed which country ranked first, so close rankings should not be relied on.
-- Accuracy varies by country. On validation: India 59.1%, Bangladesh 48% (only 25 photos), Nepal 27.1%.
-- The model is trained mostly on road views and may be unreliable on crowded pedestrian scenes.
+- Predicts only 103 countries, and can be confidently wrong about photos from elsewhere.
+- Accuracy varies widely by country. On validation: India 59.1%, Bangladesh 48% (only 25 photos), Nepal 27.1%.
+- Trained mostly on road views; indoor photos, close-ups and crowded pedestrian scenes may be unreliable.
+- Small changes in framing can change the top country.
+- The crop-agreement rule has not been measured on validation or test data.
+- GPS data can be removed or faked, so a match does not prove authenticity. The GPS country lookup is approximate near borders.
+- The online demo searches only 20 photos per country, so its similar photos are weaker than in the full version.
+
+## Run it locally
+
+Tested on Windows with Python 3.12 and an RTX 3050 Laptop GPU (4 GB).
+
+```powershell
+git clone <your-repo-url>
+cd geo-forensics
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+pip install transformers huggingface_hub pandas numpy pillow tqdm matplotlib streamlit fpdf2 pycountry
+```
+
+To try the demo index without downloading the dataset:
+
+```powershell
+streamlit run streamlit_app.py
+```
+
+To rebuild everything (needs roughly 20 GB of free disk space):
+
+```powershell
+python download.py
+python explore.py
+python split.py
+python plot_map.py
+python embed.py
+python retrieval.py
+python train.py
+python calibrate.py
+python robustness.py
+python final_test.py
+python make_demo.py
+streamlit run app.py
+```
+
+## Project structure
+
+| File | Purpose |
+|---|---|
+| `config.py` | Paths and settings |
+| `check_gpu.py`, `list_files.py`, `verify.py` | Setup checks |
+| `download.py` | Downloads and extracts data |
+| `data_utils.py`, `explore.py`, `split.py`, `plot_map.py` | Data preparation |
+| `embed.py`, `check_vectors.py` | CLIP vectors and a similarity check |
+| `metrics.py`, `retrieval.py` | Scoring and nearest-neighbour baseline |
+| `model.py`, `train.py` | Classifier and training |
+| `calibrate.py`, `predict.py` | Calibration and prediction |
+| `evidence.py`, `crop_test.py`, `check_confusion.py` | Evidence and diagnostics |
+| `robustness.py`, `exif_check.py` | Damage tests and GPS check |
+| `final_test.py` | Final evaluation |
+| `app.py`, `report.py` | Web app and PDF report |
+| `make_demo.py`, `streamlit_app.py` | Online demo |
 
 ## Credits
 
-Images come from Mapillary contributors through OpenStreetView-5M, shared under a CC BY-SA licence.
-
-
+Images are by Mapillary contributors, distributed through OpenStreetView-5M under a CC BY-SA licence. Image vectors use OpenAI’s CLIP ViT-B/16.
 Created by Deeptanshu
