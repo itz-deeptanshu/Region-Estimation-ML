@@ -99,7 +99,7 @@ Expected calibration error fell from 0.073 to 0.012. On held-out photographers, 
 
 ## Run it locally
 
-Tested on Windows with Python 3.12 and an RTX 3050 Laptop GPU (4 GB).
+Tested on Windows 
 
 ```powershell
 git clone <your-repo-url>
