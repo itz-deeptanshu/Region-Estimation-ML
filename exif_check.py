@@ -6,6 +6,7 @@ from config import OUT_DIR
 from evidence import Evidence
 from metrics import haversine
 from predict import Predictor, country_name
+from pathlib import Path
 
 def read_gps(image):
     gps = image.getexif().get_ifd(0x8825)
@@ -22,7 +23,10 @@ def read_gps(image):
 
 class GpsCheck:
     def __init__(self):
-        df = pd.read_csv(f"{OUT_DIR}/splits.csv", keep_default_na=False,
+        source = Path(OUT_DIR, "points.csv")
+        if not source.exists():
+            source = Path(OUT_DIR, "splits.csv")
+        df = pd.read_csv(source, keep_default_na=False,
                          na_values=[""], low_memory=False)
         self.train = df[df["split"] == "train"]
 

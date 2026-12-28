@@ -11,3 +11,6 @@ MIN_PER_COUNTRY = 200  # drop countries with fewer images
 CAP = 4000        # maximum images per country
 MODEL = "openai/clip-vit-base-patch16"
 NUM_WORKERS = 4 if ON_KAGGLE else 6
+
+if os.environ.get("DEMO"):
+    DATA_DIR = OUT_DIR = "deploy"

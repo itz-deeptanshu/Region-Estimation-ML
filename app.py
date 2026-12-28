@@ -58,3 +58,6 @@ if upload:
                     load()[0].p.cal)
     st.download_button("Download PDF report", pdf, "region_report.pdf",
                        "application/pdf")
+
+    col.image(str(m["path"]),
+                caption=f"{m['country']} ({m['score']:.2f}) © {m['credit']}")
